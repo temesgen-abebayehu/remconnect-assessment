@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16
+    container_name: remconnect-db
+    environment:
+      POSTGRES_DB: remconnect
+      POSTGRES_USER: remconnect
+      POSTGRES_PASSWORD: secret
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U remconnect"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://remconnect:secret@db:5432/remconnect?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pg_data:

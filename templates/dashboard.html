@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RemConnect — Ops Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f2f5; color: #1a1a2e; }
+    header { background: #16213e; color: white; padding: 1rem 2rem; display: flex; align-items: center; gap: 1rem; }
+    header h1 { font-size: 1.3rem; font-weight: 600; }
+    header span { font-size: 0.8rem; background: #0f3460; padding: 0.2rem 0.6rem; border-radius: 4px; }
+    main { padding: 2rem; max-width: 1100px; margin: 0 auto; }
+    h2 { font-size: 1rem; color: #555; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .grid { display: grid; gap: 1.2rem; }
+    .card { background: white; border-radius: 10px; padding: 1.4rem; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .name { font-size: 1.1rem; font-weight: 600; }
+    .badge { padding: 0.25rem 0.65rem; border-radius: 20px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .badge-applied              { background: #e8f4fd; color: #1a6fa8; }
+    .badge-assessment_pending   { background: #fff8e1; color: #b07a00; }
+    .badge-assessment_failed_cooldown { background: #fde8e8; color: #a81a1a; }
+    .badge-in_training          { background: #e8f8ee; color: #1a7a40; }
+    .badge-certified            { background: #e8e8fd; color: #1a1a99; }
+    .badge-rejected             { background: #f0f0f0; color: #666; }
+    .section-label { font-size: 0.78rem; color: #888; font-weight: 600; text-transform: uppercase; margin-bottom: 0.4rem; margin-top: 0.9rem; }
+    .attempt-row { font-size: 0.88rem; color: #444; padding: 0.3rem 0; border-bottom: 1px solid #f0f0f0; }
+    .pass { color: #1a7a40; font-weight: 600; }
+    .fail { color: #a81a1a; font-weight: 600; }
+    .progress-bar-wrap { background: #e8e8e8; border-radius: 6px; height: 8px; margin-top: 0.4rem; }
+    .progress-bar { background: #0f3460; border-radius: 6px; height: 8px; }
+    .enroll-row { font-size: 0.88rem; color: #444; margin-top: 0.3rem; }
+    .timeline-link { font-size: 0.82rem; color: #0f3460; text-decoration: none; font-weight: 500; }
+    .timeline-link:hover { text-decoration: underline; }
+    .empty { color: #aaa; font-size: 0.85rem; font-style: italic; }
+    .cooldown { font-size: 0.8rem; color: #a81a1a; margin-top: 0.3rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🌍 RemConnect</h1>
+  <span>Ops Dashboard</span>
+</header>
+
+<main>
+  <h2>Candidate Pipeline</h2>
+
+  {{ if .error }}
+    <p style="color:red;">Error loading data: {{ .error }}</p>
+  {{ else }}
+
+  <div class="grid">
+    {{ range .candidates }}
+    <div class="card">
+      <div class="card-header">
+        <span class="name">{{ .Candidate.Name }}</span>
+        <span class="badge badge-{{ .Candidate.Status }}">{{ .Candidate.Status }}</span>
+      </div>
+
+      {{ if .Candidate.CooldownUntil }}
+        <div class="cooldown">⏳ Cooldown active until {{ .Candidate.CooldownUntil }}</div>
+      {{ end }}
+
+      <div class="section-label">Latest Assessment Attempt</div>
+      {{ if .LatestAttempt }}
+        <div class="attempt-row">
+          Score:
+          {{ if .LatestAttempt.Score }}
+            {{ printf "%.0f%%" (mulf .LatestAttempt.Score 100) }}
+          {{ else }}
+            In progress
+          {{ end }}
+          &nbsp;|&nbsp;
+          {{ if .LatestAttempt.Passed }}
+            {{ if deref .LatestAttempt.Passed }}
+              <span class="pass">✓ PASSED</span>
+            {{ else }}
+              <span class="fail">✗ FAILED</span>
+            {{ end }}
+          {{ end }}
+        </div>
+      {{ else }}
+        <div class="empty">No attempts yet</div>
+      {{ end }}
+
+      <div class="section-label">Enrollments</div>
+      {{ if .Enrollments }}
+        {{ range .Enrollments }}
+        <div class="enroll-row">
+          Track ID: {{ .TrackID }}
+          {{ if .Progress }}
+            &nbsp;({{ .Progress.Completed }}/{{ .Progress.Total }} courses)
+            <div class="progress-bar-wrap">
+              <div class="progress-bar" style="width: {{ progressPct .Progress.Completed .Progress.Total }}%"></div>
+            </div>
+          {{ end }}
+          {{ if .CompletedAt }}<span class="pass"> ✓ Completed</span>{{ end }}
+        </div>
+        {{ end }}
+      {{ else }}
+        <div class="empty">Not enrolled</div>
+      {{ end }}
+
+      <div style="margin-top:1rem;">
+        <a class="timeline-link" href="/candidates/{{ .Candidate.ID }}/timeline">📋 View Full Timeline →</a>
+      </div>
+    </div>
+    {{ end }}
+  </div>
+
+  {{ end }}
+</main>
+</body>
+</html>
